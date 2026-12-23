@@ -69,7 +69,7 @@ const SPAWN_POINTS = [
   { kind: 'strider', x: -12, z: -12 },
   { kind: 'stag', x: 24, z: -8 },
   { kind: 'stag', x: 42, z: -18 },
-  { kind: 'stag', x: -32, z: -10 },
+  { kind: 'stag', x: -15, z: -28 },
   { kind: 'stag', x: 12, z: -32 },
   { kind: 'sentinel', x: -4, z: -56 },
 ];
@@ -967,21 +967,32 @@ export class AetheliaGame {
           }
         }
       } else {
-        // Peaceful patrol near home
+        // Peaceful patrol near home (stay on dry land)
         en.wanderTimer -= dt;
         if (en.wanderTimer <= 0) {
           en.wanderTimer = 3.5 + Math.random() * 4;
-          const a = Math.random() * Math.PI * 2;
-          const r = Math.random() * 6;
-          en.wanderTarget.set(en.home.x + Math.cos(a) * r, 0, en.home.z + Math.sin(a) * r);
+          for (let attempt = 0; attempt < 5; attempt++) {
+            const a = Math.random() * Math.PI * 2;
+            const r = Math.random() * 6;
+            const tx = en.home.x + Math.cos(a) * r;
+            const tz = en.home.z + Math.sin(a) * r;
+            if (getTerrainHeight(tx, tz) > WATER_LEVEL + 0.35) {
+              en.wanderTarget.set(tx, 0, tz);
+              break;
+            }
+          }
         }
         const dx = en.wanderTarget.x - en.pos.x;
         const dz = en.wanderTarget.z - en.pos.z;
         const wd = Math.hypot(dx, dz);
         if (wd > 0.6) {
-          en.pos.x += (dx / wd) * 1.9 * dt;
-          en.pos.z += (dz / wd) * 1.9 * dt;
-          en.yaw = Math.atan2(dx, dz);
+          const nx = en.pos.x + (dx / wd) * 1.9 * dt;
+          const nz = en.pos.z + (dz / wd) * 1.9 * dt;
+          if (getTerrainHeight(nx, nz) > WATER_LEVEL + 0.25) {
+            en.pos.x = nx;
+            en.pos.z = nz;
+            en.yaw = Math.atan2(dx, dz);
+          }
         }
       }
 
