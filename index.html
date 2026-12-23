@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aethelia: Chronicles of the Titan</title>
+    <meta
+      name="description"
+      content="Explore sweeping sunlit highlands beneath a colossal ancient Titan and master positional Arts combat in this 3D action RPG inspired by Xenoblade Chronicles."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="Aethelia 3D Game World"></canvas>
+
+    <!-- Floating Damage & Combo Popups Layer -->
+    <div id="popup-layer" aria-hidden="true"></div>
+
+    <!-- Subtle Damage Vignette -->
+    <div id="hurt-vignette" aria-hidden="true"></div>
+
+    <!-- Title Screen Overlay (Floats directly over the live 3D vista) -->
+    <section id="title-screen" class="overlay-screen">
+      <div class="title-scrim"></div>
+      <div class="title-content">
+        <p class="title-eyebrow">An Open-World 3D Action RPG</p>
+        <h1 class="title-logo">AETHELIA</h1>
+        <p class="title-sub">Chronicles of the Titan</p>
+
+        <button id="btn-start" class="btn-primary" type="button">
+          <span>Begin Journey</span>
+        </button>
+
+        <div class="title-options">
+          <div class="quality-group" role="group" aria-label="Graphics Quality">
+            <span class="opt-label">Graphics</span>
+            <button type="button" class="chip" data-quality="low">Low</button>
+            <button type="button" class="chip" data-quality="medium">Medium</button>
+            <button type="button" class="chip active" data-quality="high">High</button>
+          </div>
+        </div>
+
+        <p class="title-hint">WASD Move &middot; Drag Mouse Camera &middot; Tab Target &middot; 1–4 Arts &middot; Q Nova</p>
+      </div>
+    </section>
+
+    <!-- Active Gameplay HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Left: Party Status -->
+      <aside class="party-panel">
+        <div class="party-card hero-card">
+          <div class="card-top">
+            <span class="char-name">Kael</span>
+            <span class="char-lv" id="hero-lv">Lv. 1</span>
+          </div>
+          <div class="bar-track hp-track">
+            <div class="bar-fill hero-hp-fill" id="hero-hp-bar"></div>
+          </div>
+          <div class="card-meta">
+            <span id="hero-hp-text">260 / 260</span>
+            <span class="buff-pill hidden" id="buff-swift">Swift</span>
+          </div>
+          <div class="bar-track xp-track">
+            <div class="bar-fill xp-fill" id="hero-xp-bar"></div>
+          </div>
+        </div>
+
+        <div class="party-card comp-card">
+          <div class="card-top">
+            <span class="char-name">Lyra</span>
+            <span class="char-role">Support</span>
+          </div>
+          <div class="bar-track hp-track thin">
+            <div class="bar-fill comp-hp-fill" id="comp-hp-bar"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Top Center: Target Enemy Banner -->
+      <div id="target-banner" class="target-banner hidden">
+        <div class="target-top">
+          <span class="target-lv" id="target-lv">Lv. 2</span>
+          <span class="target-name" id="target-name">Meadow Strider</span>
+          <span class="pos-badge" id="pos-badge">FRONT</span>
+        </div>
+        <div class="bar-track target-hp-track">
+          <div class="bar-fill target-hp-fill" id="target-hp-bar"></div>
+        </div>
+        <div class="status-row" id="target-statuses">
+          <span class="status-chip break hidden" id="status-break">BREAK</span>
+          <span class="status-chip topple hidden" id="status-topple">TOPPLE</span>
+        </div>
+      </div>
+
+      <!-- Top Right: Minimap & Utility Controls -->
+      <div class="topright-cluster">
+        <div class="minimap-wrap">
+          <canvas id="minimap-canvas" width="148" height="148"></canvas>
+          <span class="compass-n">N</span>
+        </div>
+        <div class="hud-tools">
+          <button id="btn-time" class="tool-btn" type="button" title="Cycle Time of Day (T)">
+            <span id="time-label">Morning</span>
+          </button>
+          <button id="btn-mute" class="tool-btn" type="button" title="Toggle Audio">Sound</button>
+          <button id="btn-pause" class="tool-btn" type="button" title="Menu (Esc)">Menu</button>
+        </div>
+      </div>
+
+      <!-- Landmark Discovery / Level Up Toast -->
+      <div id="landmark-toast" class="landmark-toast hidden" aria-live="polite">
+        <div class="toast-rule"></div>
+        <h2 id="toast-title">Suncrest Overlook</h2>
+        <p id="toast-sub">Upper Highlands</p>
+        <div class="toast-rule"></div>
+      </div>
+
+      <!-- Bottom Center: Signature Arts Bar -->
+      <div class="arts-dock">
+        <div class="arts-row" id="arts-row">
+          <button class="art-btn" data-art="0" type="button">
+            <span class="art-key">1</span>
+            <span class="art-name">Rift Slash</span>
+            <span class="art-tag">BACK +80%</span>
+            <div class="art-cd" id="art-cd-0"></div>
+          </button>
+          <button class="art-btn" data-art="1" type="button">
+            <span class="art-key">2</span>
+            <span class="art-name">Aether Edge</span>
+            <span class="art-tag">SIDE &middot; BREAK</span>
+            <div class="art-cd" id="art-cd-1"></div>
+          </button>
+          <button class="art-btn" data-art="2" type="button">
+            <span class="art-key">3</span>
+            <span class="art-name">Titan Crash</span>
+            <span class="art-tag">TOPPLE</span>
+            <div class="art-cd" id="art-cd-2"></div>
+          </button>
+          <button class="art-btn heal-art" data-art="3" type="button">
+            <span class="art-key">4</span>
+            <span class="art-name">Solace Pulse</span>
+            <span class="art-tag">HEAL &middot; SWIFT</span>
+            <div class="art-cd" id="art-cd-3"></div>
+          </button>
+        </div>
+
+        <button class="talent-orb" id="btn-talent" type="button" title="Aegis Nova (Q / 5)">
+          <svg class="talent-ring" viewBox="0 0 80 80">
+            <circle class="ring-bg" cx="40" cy="40" r="35"></circle>
+            <circle class="ring-fg" id="talent-ring-fg" cx="40" cy="40" r="35"></circle>
+          </svg>
+          <span class="talent-key">Q</span>
+          <span class="talent-label">NOVA</span>
+          <span class="talent-pct" id="talent-pct">30%</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Pause / Controls Modal -->
+    <section id="pause-screen" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h2>Chronicle Paused</h2>
+        <div class="controls-grid">
+          <div><kbd>WASD</kbd> Move</div>
+          <div><kbd>Shift</kbd> Sprint</div>
+          <div><kbd>Space</kbd> Jump</div>
+          <div><kbd>Drag Mouse</kbd> Rotate Camera</div>
+          <div><kbd>Scroll</kbd> Zoom</div>
+          <div><kbd>Tab</kbd> / Click Target Enemy</div>
+          <div><kbd>F</kbd> / Click Strike</div>
+          <div><kbd>1</kbd>–<kbd>4</kbd> Arts Combo</div>
+          <div><kbd>Q</kbd> / <kbd>5</kbd> Aegis Nova</div>
+          <div><kbd>T</kbd> Time of Day</div>
+        </div>
+        <div class="quality-group modal-q">
+          <span class="opt-label">Graphics</span>
+          <button type="button" class="chip" data-quality="low">Low</button>
+          <button type="button" class="chip" data-quality="medium">Medium</button>
+          <button type="button" class="chip active" data-quality="high">High</button>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn-primary small" type="button">Resume</button>
+          <button id="btn-restart" class="btn-ghost" type="button">Return to Overlook</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Defeat Modal -->
+    <section id="defeat-screen" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h2>Fallen in Battle</h2>
+        <p class="modal-sub">The Aether blade dims, yet the Titan endures. Rise again at Suncrest Overlook.</p>
+        <div class="modal-actions">
+          <button id="btn-revive" class="btn-primary small" type="button">Awaken at Overlook</button>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
